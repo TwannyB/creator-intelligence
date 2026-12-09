@@ -1,0 +1,15 @@
+<section class="card card-descriptive" aria-labelledby="content-title">
+  <header class="card-head">
+    <h2 id="content-title">Content analysis</h2>
+    <span class="kind kind-descriptive">Descriptive</span>
+  </header>
+  <p class="card-note">Observations about this video. They were <strong>not used</strong> to produce the ranking above.</p>
+  <ul class="chips">
+    {% for chip in c.content %}
+    <li class="chip" title="{{ chip.help }}">
+      <span class="chip-label">{{ chip.label }}</span>
+      <span class="chip-value">{{ chip.value }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

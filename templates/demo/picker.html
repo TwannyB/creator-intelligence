@@ -1,0 +1,26 @@
+{% extends "demo/base.html" %}
+{% block title %}Choose a video · Creator Intelligence{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Pre-posting analysis</p>
+  <h1>Choose a video to analyze</h1>
+  <p class="lede">Each case replays one of your earlier Shop videos as if it had not been posted yet. The analysis uses
+    only what was known before posting.</p>
+</section>
+
+<section class="picker-grid" aria-label="Demo cases">
+  {% for c in cases %}
+  <a class="picker-card" href="{{ url_for('case_page', case_id=c.case_id) }}">
+    <div class="picker-card-top">
+      <span class="case-number">Case {{ c.number }}</span>
+      <span class="pill">{{ c.category }}</span>
+    </div>
+    <p class="picker-caption">{{ c.caption_preview }}</p>
+    <div class="picker-card-bottom">
+      <span class="meta">{{ c.duration_s }} s video</span>
+      <span class="cta">Analyze <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

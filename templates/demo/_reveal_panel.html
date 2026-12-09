@@ -1,0 +1,10 @@
+<section class="card card-reveal" aria-labelledby="reveal-title">
+  <header class="card-head">
+    <h2 id="reveal-title">What actually happened</h2>
+    <span class="kind kind-hidden" id="reveal-kind">Hidden</span>
+  </header>
+  <p class="card-note" id="reveal-note">This video's real result stays hidden so the analysis above can be judged first.</p>
+  <button type="button" class="btn-reveal" id="reveal-btn"
+          data-endpoint="{{ url_for('case_outcome', case_id=c.case_id) }}">Reveal what actually happened</button>
+  <div class="reveal-result" id="reveal-result" hidden aria-live="polite"></div>
+</section>

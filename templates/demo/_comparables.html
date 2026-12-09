@@ -1,0 +1,37 @@
+<section class="evidence" aria-labelledby="evidence-title">
+  <header class="evidence-head">
+    <div>
+      <div class="evidence-title-row">
+        <h2 id="evidence-title">Earlier videos like this one</h2>
+        <span class="kind kind-historical">Historical evidence</span>
+      </div>
+      <p class="card-note">These are historical examples, not forecasts of what this video will do. They are matched by
+        caption, product category and length, not filming format, and only include videos posted at least 30 days
+        earlier ({{ c.n_eligible }} were eligible).</p>
+    </div>
+  </header>
+  <ol class="comp-grid">
+    {% for v in c.comparables %}
+    <li class="comp-card">
+      <div class="comp-top">
+        <span class="comp-rank">#{{ v.rank }}</span>
+        <span class="comp-sim" title="Similarity score (0–1)">
+          <span class="comp-sim-bar"><span style="width: {{ v.similarity_pct }}%"></span></span>
+          {{ v.similarity }} similar
+        </span>
+      </div>
+      <p class="comp-caption">{{ v.caption_snippet }}</p>
+      <div class="comp-meta">
+        <span class="pill{% if not v.same_category %} pill-muted{% endif %}">{{ v.category }}</span>
+        <span>{{ v.duration_s }} s</span>
+        <span>{{ v.posted }}</span>
+      </div>
+      {% if v.made_sale %}
+      <div class="outcome outcome-sold"><span class="outcome-dot" aria-hidden="true"></span>Sold · {{ v.orders }}</div>
+      {% else %}
+      <div class="outcome outcome-nosale"><span class="outcome-dot" aria-hidden="true"></span>No sale · {{ v.orders }}</div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>

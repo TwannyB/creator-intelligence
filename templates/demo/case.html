@@ -1,0 +1,25 @@
+{% extends "demo/base.html" %}
+{% block title %}Case {{ c.number }} · Creator Intelligence{% endblock %}
+{% block topbar_right %}
+<nav class="case-nav" aria-label="Cases">
+  <a href="{{ url_for('picker') }}" class="nav-back">← All cases</a>
+  {% for cid in nav %}
+  <a href="{{ url_for('case_page', case_id=cid) }}" class="nav-dot{% if cid == c.case_id %} is-current{% endif %}">{{ cid.split('_')[1] }}</a>
+  {% endfor %}
+</nav>
+{% endblock %}
+{% block content %}
+<div class="case-layout">
+  {% include "demo/_video_summary.html" %}
+  <div class="analysis-col">
+    {% include "demo/_score_card.html" %}
+    {% include "demo/_content_chips.html" %}
+    {% include "demo/_reveal_panel.html" %}
+  </div>
+</div>
+{% include "demo/_comparables.html" %}
+{% include "demo/_method_footer.html" %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='demo/reveal.js') }}" defer></script>
+{% endblock %}

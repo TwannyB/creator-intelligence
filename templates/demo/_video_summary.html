@@ -1,0 +1,20 @@
+<section class="video-col" aria-label="Video">
+  <div class="player">
+    {% if has_video %}
+    <video controls preload="metadata" playsinline src="{{ url_for('case_video', case_id=c.case_id) }}"></video>
+    {% else %}
+    <div class="player-missing">Video preview unavailable</div>
+    {% endif %}
+  </div>
+  <div class="video-details">
+    <div class="video-details-top">
+      <span class="case-number">Case {{ c.number }}</span>
+      <span class="replay-label" title="Analyzed as of its original posting time">Replayed historical case · {{ c.video.posted }}</span>
+    </div>
+    <p class="caption">{{ c.video.caption }}</p>
+    <dl class="facts">
+      <div><dt>Category</dt><dd>{{ c.video.category }}</dd></div>
+      <div><dt>Duration</dt><dd>{{ c.video.duration_s }} s</dd></div>
+    </dl>
+  </div>
+</section>

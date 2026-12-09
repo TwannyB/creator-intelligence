@@ -380,7 +380,7 @@ The 64-video product benchmark (frozen by ID) and its cache stay frozen unless e
 - **audio_mode:** can't tell voiceover from speech over music with the current inputs.
 - **primary_mode:** has no value for "product displayed, nothing happening".
 
-## Exact next step when resuming (NOT started)
+## Former next step (done; superseded by "Current State (checkpoint 2026-11-27)" below)
 
 Test whether the three validated semantic features improve Stage 1 sale-vs-no-sale prediction.
 
@@ -399,6 +399,94 @@ Before any new API call or model fit:
 7. Keep the holdout untouched.
 8. Define the improvement criterion before training.
 9. Stop after the plan, counts and cost estimate, and wait for approval.
+
+## Current State (checkpoint 2026-11-27): content-feature experiments complete
+
+- **v1 content features:** the Stage 1 ablation failed for all of them. The reach × conversion follow-up also
+  failed (combined sale ROC-AUC 0.549).
+- **v2 content features** (`content_v2_p2`, prompt fingerprint `64c180d5…`): **experimentation is complete.** The
+  full record is in [`docs/content_v2_calibration_results.md`](docs/content_v2_calibration_results.md).
+  - **Passed acceptance Stages 1–4:** `hook_message`, `face_in_first_3s`, `price_or_deal`.
+  - **Dropped:** `purchase_cta` (Stage 4), `hook_text_overlay` and `result_claim` (Stage 1).
+  - **Pre-registered ablation:** every variant failed. Reference 0.627; adding v2 features gave 0.577–0.621.
+  - **The failure was predictive, not extraction validity.** The features are reproducible but add no stable signal.
+- **Stage 1 reference stays the best pre-publication model:** caption TF-IDF + `log1p(duration)` +
+  `inf_product_category`, class-weighted logistic regression, pooled development ROC-AUC 0.627. **No v2 feature is
+  adopted.**
+- **Holdout:** still untouched since its single Model B evaluation.
+- **Do not run further v2 modeling or extraction** (new combinations, thresholds, hyperparameters, encodings,
+  feature selection, re-labels or re-scoring) without a deliberate new research plan approved by the user. The v2
+  caches, frozen labels, merge map and score files under `data/processed/` are final and private.
+
+## Historical-similarity engine (checkpoint 2026-11-27): experiment complete
+
+- **Engine:** [`tools/similarity_engine.py`](tools/similarity_engine.py), with self-tests.
+  - **Inputs:** caption TF-IDF, `inf_product_category` and duration only. `post_datetime` sets eligibility only.
+  - **No outcomes, engagement, labels or content features** are used to select comparables. Outcomes are joined by
+    id only after the comparables are fixed.
+  - **Comparables are videos posted at least 30 days before the query.**
+- **R1 weights** (text 0.5 / category 0.3 / duration 0.2) are frozen. The notebook pre-registration and result
+  cells sit after the v2 ablation result. The private outputs are `data/processed/similarity_eval_v1.json` and
+  `similarity_review_v1.xlsx` (manual review complete).
+- **KNN classifier: not adopted.** Best was k=5 at 0.634 vs reference 0.627, better on only 1/3 folds. **The Stage 1
+  reference stays the only predictive ranking signal.**
+- **Retrieval:**
+  - **Manual review** (10 queries × 10): 56% yes / 35% unsure / 9% no. The top 5 ranks got 70% yes.
+  - **The main gap is filming format,** which the inputs can't see.
+  - **Neighbor sale rate predicts no better than the category base rate** (ROC-AUC 0.605 vs 0.607).
+  - **Order ranges are no better than random** same-category history, and 94% of comparable sets have a median of
+    0 orders.
+- **Product decision:**
+  - **R1 top-5 comparables are kept as a descriptive "earlier videos like this one" feature,** showing each one's
+    actual sale and orders.
+  - **Never present** neighbor sale rate, order ranges, median orders or min/max as predictions.
+  - **R2 is not used** (identical to R1 on the review).
+- **Do not tune** weights, K values or similarity settings, and do not run further classifier experiments, without a
+  new approved research plan.
+
+## Stage 1 undersampling experiment (checkpoint 2026-12-03): complete, negative result
+
+- Full record: [`docs/stage1_undersampling_results.md`](docs/stage1_undersampling_results.md). Code and
+  pre-registration: [`tools/undersampling_experiment.py`](tools/undersampling_experiment.py). Private per-seed results:
+  `data/processed/undersampling_eval_v1.json` (the script refuses to rerun while it exists).
+- No-sale rows were undersampled only inside each fold's training set (75% / 50% / 25% kept, all sales kept, seeds
+  0–4, nested). A primary family (`class_weight=None`) and a balanced-weight control ran on identical rows.
+- **Every level failed.** Primary 0.610 / 0.599 / 0.582, control 0.621 / 0.607 / 0.584, vs reference 0.627.
+  Discarding data drives the loss. Removing the weights mainly shifts the threshold: at 75% the unweighted model
+  predicted no sales.
+- **The class-weighted Stage 1 reference is retained.** Zero-sale examples carry useful information. The holdout is
+  untouched.
+- **Do not run** further undersampling levels, seeds, thresholds or combinations without a new approved research plan.
+
+## Demo wording (2026-12-03)
+
+- The score card reads "Model score rank" / "Xth percentile of historical validation scores".
+- Its main sentence is "The model scored this video higher than X% of the other validation videos."
+- Its caveat says this compares model scores only, not actual sales, is not a probability of sale, and the signal is
+  weak (ROC-AUC 0.627).
+- The similarity formula and worked example are in [`docs/demo_similarity_score.md`](docs/demo_similarity_score.md).
+
+## Next phase (recorded 2026-12-08; NOT implemented yet)
+
+The replayed-historical-case demo (`demo_app.py`, `demo_v1` payloads) was built for evaluation and the class demo.
+**It is not the final product interface.** Do not extend it as if it were the product.
+
+The next phase is a real application where a creator uploads a new, unposted video and gets an analysis. Intended
+flow:
+
+1. Upload a draft video.
+2. Provide or confirm the caption and product category.
+3. Preprocess the video locally (frames, local transcript, audio statistics).
+4. Run the frozen content-analysis extractor (`content_v2_p2`). This is a paid API call and needs explicit approval
+   and a cap.
+5. Score it with a production model trained on the appropriate historical development data (frozen Stage 1
+   recipe).
+6. Show the model score/ranking carefully, using the same model-score wording rules as the demo.
+7. Retrieve similar earlier videos (R1, K = 5).
+8. Show the descriptive content analysis and historical examples (descriptive, not forecasts).
+
+Do not start this until the user asks. When it starts, plan it first. The training data for the production model,
+how the holdout is handled, and API cost controls are all decisions for the user.
 
 ## Notebook-run conventions
 

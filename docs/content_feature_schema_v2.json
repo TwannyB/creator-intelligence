@@ -1,0 +1,152 @@
+{
+  "schema_version": "content_v2",
+  "frozen": "2026-11-24",
+  "description": "Pre-publication content features for TikTok Shop videos (v2). Descriptive only: no outcome, engagement or sales information is used or extracted. Redesigned after v1 to capture within-category differences in the opening (reach) and the in-video pitch (conversion).",
+  "general_rules": {
+    "caption": "Never used for any field and never sent to the extractor (caption content is already represented by TF-IDF).",
+    "first_3_seconds": "Frames from 0.0 to 3.0 s, plus the opening line: the first spoken sentence, if it begins before 3.0 s (at most 15 words). A human labeler pauses the video at 3 s.",
+    "on_screen_text_exclusions": "The TikTok interface, text printed on the product or packaging, and the reply-to-comment bubble never count as on-screen text.",
+    "unclear": "Every field allows unclear. In models, unclear is its own category and is never merged into no.",
+    "frame_plan": "Same as v1: 7 frames at 0.0-3.0 s every 0.5 s, then 8 frames spread over the rest; long edge 1024 px; sampled in memory from the local MP4.",
+    "transcripts": "The cached v1 faster-whisper transcripts (model small, cpu, int8, vad_filter true, beam_size 5) with segment-level timestamps; no re-transcription."
+  },
+  "fields": {
+    "hook_message": {
+      "allowed": ["none", "problem", "claim", "curiosity", "product_intro", "other", "unclear"],
+      "targets": "reach",
+      "window": "first_3_seconds",
+      "sources": ["frames 0-3 s", "opening line"],
+      "definition": "What the opening says. Uses only the opening line and on-screen text visible at 0-3 s (subtitles count here as message content). Apply the rules in order and stop at the first match.",
+      "decision_rules": [
+        "1. none: no speech starting before 3 s AND no on-screen text at 0-3 s.",
+        "2. problem: names a pain, problem, mistake or frustration ('if your back hurts...', 'stop doing...', 'tired of...').",
+        "3. claim: states a benefit, result, value or superlative about the product ('best $30 I've spent', 'lasts all day').",
+        "4. curiosity: a question (other than a problem) or a teaser that withholds the answer ('guess what...', 'wait for it', 'you need to see this').",
+        "5. product_intro: names, unboxes or introduces the product with no claim ('this is the X', 'my new...', 'look what came').",
+        "6. other: any remaining speech or text.",
+        "unclear: cannot be determined (unreadable or inaudible)."
+      ],
+      "merge_rule": "Before any acceptance check or model: a value (other than unclear) given to fewer than 5% of the fresh 50 videos by the HUMAN labels is merged into other. The merge map is decided from the human labels only, frozen in a separate file, and applied identically to human labels and extractor outputs. The extractor's raw hook_message value is always kept unchanged in the cache; the merged value is a derived modeling column (hook_message_model)."
+    },
+    "hook_text_overlay": {
+      "allowed": ["yes", "no", "unclear"],
+      "targets": "reach",
+      "window": "first_3_seconds",
+      "sources": ["frames 0-3 s", "opening line (for comparison only)"],
+      "definition": "yes = creator-added headline/hook text of 3 or more words, visible in any frame from 0-3 s, that adds information or framing beyond a transcription of the spoken words (for example a title, a 'POV:' line, or a claim or question that differs from what is said).",
+      "decision_rules": [
+        "Text when there is no speech in 0-3 s is not a transcription, so it counts (if 3+ words).",
+        "Word-for-word subtitles (burned-in or auto-generated text that mostly repeats the opening line) do NOT count by themselves.",
+        "Subtitles plus a separate headline: yes.",
+        "TikTok interface, product/packaging text and the reply-to-comment bubble never count.",
+        "no = no such text.",
+        "unclear = text unreadable, or cannot tell whether it is a subtitle."
+      ]
+    },
+    "face_in_first_3s": {
+      "allowed": ["yes", "no", "unclear"],
+      "targets": "reach",
+      "window": "first_3_seconds",
+      "sources": ["frames 0-3 s"],
+      "definition": "yes = a person's face with eyes and mouth visible in any frame from 0-3 s.",
+      "decision_rules": [
+        "Hands, body or the back of a head only: no.",
+        "A face in a mirror or on a screen counts if eyes and mouth are visible.",
+        "unclear = too dark, blurred or cropped to tell."
+      ]
+    },
+    "purchase_cta": {
+      "allowed": ["yes", "no", "unclear"],
+      "targets": "conversion",
+      "window": "whole_video",
+      "sources": ["full transcript", "all frames"],
+      "definition": "yes = speech or on-screen text anywhere in the video directs the viewer to buy or click.",
+      "decision_rules": [
+        "Counts: a buying verb (buy, order, grab, get yours, shop, tap, click) TOGETHER WITH a target (link, cart, orange cart, basket, below, here).",
+        "Counts: an arrow graphic pointing to the product link.",
+        "Does not count: 'you need this', 'check it out' without a target, or anything in the caption.",
+        "Known limit: a brief on-screen CTA between the sparse later frames can be missed by the extractor."
+      ]
+    },
+    "price_or_deal": {
+      "allowed": ["yes", "no", "unclear"],
+      "targets": "conversion",
+      "window": "whole_video",
+      "sources": ["full transcript", "all frames"],
+      "definition": "yes = speech or on-screen text mentions a price amount, a discount or percentage, 'sale', 'deal', 'coupon' or 'free shipping', a shopping event (Black Friday, Prime Day, flash sale), or a time-limited offer.",
+      "decision_rules": [
+        "A price printed on a product tag that is merely visible does not count unless the creator points to it or it is part of the added text.",
+        "The caption does not count."
+      ]
+    },
+    "result_claim": {
+      "allowed": ["yes", "no", "unclear"],
+      "targets": "conversion",
+      "window": "whole_video",
+      "sources": ["full transcript", "all frames"],
+      "definition": "yes = speech or on-screen text states a concrete, checkable outcome: a number with a unit or time ('12 hours', '10 lbs', 'in 2 weeks', 'dropped a size'), or an explicit before/after comparison.",
+      "decision_rules": [
+        "Generic praise ('amazing', 'obsessed', 'smells so good') does not count.",
+        "A price is not a result.",
+        "The caption does not count."
+      ]
+    }
+  },
+  "local_features": {
+    "speech_present": {
+      "allowed": ["yes", "no"],
+      "computed_from": "the cached transcript record whose config equals the frozen TRANSCRIBE_CONFIG",
+      "algorithm": [
+        "If has_audio is false: no.",
+        "For each segment text: apply Unicode NFKC and lowercase.",
+        "Remove bracketed tags: delete every match of the regex \\[[^\\]]*\\] and \\([^)]*\\).",
+        "Remove music symbols: delete the characters ♪ ♫ ♬ ♩.",
+        "Normalize: replace every character that is not a Unicode letter, digit, apostrophe or whitespace with a space; collapse whitespace; strip.",
+        "Drop the segment if the normalized text is empty or is exactly one of the filler phrases.",
+        "Words = whitespace-separated tokens of the remaining segments that contain at least one letter or digit.",
+        "speech_present = yes if words >= 8, else no."
+      ],
+      "filler_phrases": ["you", "thank you", "thanks", "thanks for watching", "thank you for watching", "thank you so much for watching", "please subscribe", "subscribe", "bye", "music", "applause"],
+      "threshold_words": 8,
+      "known_limit": "Song lyrics transcribed by Whisper count as speech; the labeler's speech_yes_no column measures this."
+    },
+    "cut_rate": {
+      "definition": "Scene cuts per 10 s of video, from a local OpenCV frame-difference pass over the MP4.",
+      "status": "Algorithm parameters are fixed and unit-tested in a later step, before any model uses the feature. Not labeled by hand and not part of acceptance stage 1."
+    }
+  },
+  "labeling_only_columns": {
+    "speech_yes_no": {
+      "allowed": ["yes", "no", "unclear"],
+      "definition": "yes = a person can be heard talking (talking to camera, narration or voiceover) in any language, at any point in the video. Singing or song lyrics alone: no. Used only to check the local speech_present rule; never a model input."
+    },
+    "notes": {"definition": "Free text: anything ambiguous about this video's labels."}
+  },
+  "acceptance_criteria": {
+    "order": "A field enters a model only if it passes stages 1-4 in order. A failing field is dropped; it is not fixed on the same fresh sample.",
+    "stage_1_agreement": "On the fresh 50, scored once: Cohen's kappa >= 0.60 (after the hook_message merge; multi-value fields over all values) and coverage (share not unclear) >= 80%.",
+    "stage_2_stability": "A 10-video replicate extraction agrees with the first pass on >= 90% of values.",
+    "stage_3_support": "On the full 372-video development extraction: every modeled value (after the merge) appears in >= 5% of videos and >= 20 videos. unclear is exempt but must be <= 20%.",
+    "stage_4_category_and_time": {
+      "data": "Full 372-video development extraction, no outcomes; unclear rows excluded from these statistics only.",
+      "large_category": "inf_product_category with >= 30 of the 372 development videos.",
+      "within_category_variation": "In a large category: minority share >= 10% (binary: the less common value; hook_message: 1 minus the share of its most common value) AND minority count >= 8 videos.",
+      "proxy_strength": "Bias-corrected Cramer's V (Bergsma-Wicher) between the field and (a) inf_product_category with categories under 10 videos pooled into 'small', and (b) posting period in 4 bins: Jun-Sep 2025, Oct-Nov 2025, Dec 2025, Jan-May 2026.",
+      "decision": [
+        "V(category) >= 0.50 or V(period) >= 0.50: REJECT (category or time stand-in), regardless of within-category variation.",
+        "Both V < 0.50 and within-category variation in >= 2 large categories: ACCEPT.",
+        "Both V < 0.50 and within-category variation in exactly 1 large category: ACCEPT, flagged single-category (ablation results reported as category-specific and read cautiously).",
+        "Both V < 0.50 and within-category variation in no large category: REJECT.",
+        "Accepted with either V in [0.30, 0.50): additionally flagged moderate association."
+      ],
+      "rule_sanity_check": "The report also applies stage 4 to v1 product_demo (no outcomes; v1 results unchanged)."
+    }
+  },
+  "evaluation_discipline": [
+    "Calibration set: 20 videos from the v1 benchmark; may be used freely to revise definitions and the prompt.",
+    "Fresh set: 50 videos from the 312 non-benchmark development videos; scored exactly once, only after the schema and prompt fingerprints are frozen.",
+    "If the schema or prompt changes after seeing results on the fresh 50, they are no longer a fresh evaluation set; a new fresh set must be drawn and the old 50 can only serve as calibration.",
+    "Neither sample is chosen using sales, orders, GMV, commission, views or other engagement, model predictions, v1 extractor outputs, or holdout/immature data. Allowed stratifiers: inferred product category, posting period, local speech_present.",
+    "Blind labeling: the template shows no caption, no outcomes and no v1/v2 extractor outputs. The 10 re-labels are done at least 7 days after the fresh labels, without looking at the first answers."
+  ]
+}
