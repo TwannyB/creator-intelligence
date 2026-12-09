@@ -1,0 +1,48 @@
+{% extends "studio/base.html" %}
+{% block title %}Draft analysis · Creator Intelligence{% endblock %}
+{% block topbar_right %}
+<nav class="case-nav" aria-label="Studio"><a href="{{ url_for('home') }}" class="nav-back">← Analyze another draft</a></nav>
+{% endblock %}
+{% block content %}
+<div class="case-layout">
+  <section class="video-col" aria-label="Draft video">
+    <div class="player">
+      <video controls preload="metadata" playsinline src="{{ url_for('analysis_video', sha=c.id) }}"></video>
+    </div>
+    <div class="video-details">
+      <div class="video-details-top">
+        <span class="case-number">Draft</span>
+        <span class="replay-label">Not posted · analyzed {{ c.video.analyzed }}</span>
+      </div>
+      <p class="caption">{{ c.video.caption }}</p>
+      <dl class="facts">
+        <div><dt>Category</dt><dd>{{ c.video.category }} <span class="meta">({{ c.video.category_source }})</span></dd></div>
+        <div><dt>Duration</dt><dd>{{ c.video.duration_s }} s</dd></div>
+      </dl>
+      <details class="edit-box">
+        <summary>Change caption or category</summary>
+        <form method="post" action="{{ url_for('analysis_update', sha=c.id) }}" data-busy-form>
+          <textarea name="caption" rows="3" maxlength="2200" required>{{ c.video.caption }}</textarea>
+          <select name="category">
+            <option value="suggest">Suggest from caption</option>
+            {% for value, label in categories %}
+            <option value="{{ value }}" {% if value == c.video.category_value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn-secondary" data-busy-text="Updating…">Update analysis (free)</button>
+        </form>
+      </details>
+    </div>
+  </section>
+  <div class="analysis-col">
+    {% include "studio/_score_card.html" %}
+    {% include "studio/_content_panel.html" %}
+  </div>
+</div>
+{% if c.comparables_status == "ok" %}
+  {% include "demo/_comparables.html" %}
+{% else %}
+  <section class="evidence"><p class="card-note">Not enough earlier videos to show comparables.</p></section>
+{% endif %}
+{% include "studio/_limitations.html" %}
+{% endblock %}

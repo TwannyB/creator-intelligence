@@ -1,0 +1,23 @@
+{% if c.content %}
+  {% include "demo/_content_chips.html" %}
+{% else %}
+<section class="card card-descriptive" aria-labelledby="content-title">
+  <header class="card-head">
+    <h2 id="content-title">Content analysis</h2>
+    <span class="kind kind-descriptive">Descriptive · optional</span>
+  </header>
+  <p class="card-note">Describes the opening hook, whether a face appears in the first 3 seconds, and whether a price or deal
+    is mentioned. It is <strong>not used</strong> by the ranking. It sends sampled frames and the local transcript (never the caption)
+    to the Anthropic API, which <strong>costs about $0.08</strong>. Each video is analyzed at most once; results are saved.</p>
+  {% if c.paid.allowed %}
+  <form method="post" action="{{ url_for('analysis_content', sha=c.id) }}" data-busy-form
+        data-confirm="Run the paid content analysis for this draft? About $0.08. {{ c.paid.remaining }} of {{ c.paid.cap }} paid analyses left.">
+    <button type="submit" class="btn-secondary" data-busy-text="Analyzing content… (up to a minute)">Run content analysis (paid, ~$0.08)</button>
+    <span class="meta">{{ c.paid.remaining }} of {{ c.paid.cap }} paid analyses left</span>
+  </form>
+  {% else %}
+  <button type="button" class="btn-secondary" disabled>Run content analysis (paid)</button>
+  <p class="fineprint">{{ c.paid.reason }}</p>
+  {% endif %}
+</section>
+{% endif %}

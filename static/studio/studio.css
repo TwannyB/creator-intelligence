@@ -1,0 +1,39 @@
+/* Studio additions on top of static/demo/demo.css (same design tokens). */
+.upload-form { display: grid; gap: 16px; max-width: 720px; }
+.field { display: grid; gap: 6px; }
+.field-label { font-weight: 700; font-size: 14px; }
+.field-help { color: var(--muted); font-size: 12.5px; }
+.field input[type="file"], .field textarea, .field select,
+.edit-box textarea, .edit-box select {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); width: 100%; box-sizing: border-box;
+}
+.btn-primary, .btn-secondary {
+  font: inherit; font-weight: 700; border-radius: 999px; padding: 11px 22px; cursor: pointer; border: 1px solid transparent;
+  justify-self: start;
+}
+.btn-primary { background: var(--pred); color: #fff; }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: .55; cursor: not-allowed; }
+
+.flash { padding: 10px 14px; border-radius: var(--radius-sm); margin: 0 0 16px; font-size: 14px; }
+.flash-ok { background: var(--desc-soft); color: var(--ink); border: 1px solid #cdebe6; }
+.flash-error { background: #fdecec; color: #8a1c1c; border: 1px solid #f3c4c4; }
+
+.band-headline { font-family: var(--font-display); font-size: 40px; font-weight: 750; line-height: 1.1; color: var(--pred); }
+.band-headline-lower { color: var(--ink-2); }
+.score-secondary { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.card-predictive .caveat + .caveat { margin-top: 8px; }
+
+.edit-box { margin-top: 14px; }
+.edit-box summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.edit-box form { display: grid; gap: 8px; margin-top: 10px; }
+
+.recent { margin-top: 28px; max-width: 720px; }
+.recent h2 { font-size: 16px; margin-bottom: 10px; }
+.recent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.recent-list a {
+  display: flex; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--surface); color: inherit; text-decoration: none;
+}
+.recent-caption { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

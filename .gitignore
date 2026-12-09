@@ -9,6 +9,10 @@ __pycache__/
 data/raw/*
 data/processed/*
 
+# Private production model artifacts and creator uploads (drafts, transcripts, analyses, paid-call caches)
+data/models/
+data/uploads/
+
 # Keep documentation files inside those folders
 !data/raw/README.md
 !data/processed/README.md

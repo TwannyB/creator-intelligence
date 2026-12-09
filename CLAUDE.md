@@ -298,6 +298,9 @@ Before processing the entire dataset with an LLM, test the extraction approach o
 
 # Current State (checkpoint 2026-11-23)
 
+> **Superseded in part:** the latest state is "CURRENT STATE: Studio checkpoint (2026-12-08)" near the end of this
+> file. In particular, **the holdout has since been evaluated once and is now spent.**
+
 The counts in "Current Data", "Shoppable Video Labeling" and "Existing Baseline Model" above describe the original 645-video snapshot. They are superseded by this section.
 
 ## Dataset state
@@ -466,27 +469,182 @@ Before any new API call or model fit:
   weak (ROC-AUC 0.627).
 - The similarity formula and worked example are in [`docs/demo_similarity_score.md`](docs/demo_similarity_score.md).
 
-## Next phase (recorded 2026-12-08; NOT implemented yet)
+## CURRENT STATE: Studio checkpoint (2026-12-08). Read this first in a new session.
 
-The replayed-historical-case demo (`demo_app.py`, `demo_v1` payloads) was built for evaluation and the class demo.
-**It is not the final product interface.** Do not extend it as if it were the product.
+**This supersedes every earlier "holdout untouched" statement and the earlier "next phase / not implemented" notes.**
+The replay demo (`demo_app.py`, port 5001, `demo_v1` payloads) is an evaluation and class-demo artifact. It is not the
+product and must stay unchanged. The product is the Studio.
 
-The next phase is a real application where a creator uploads a new, unposted video and gets an analysis. Intended
-flow:
+### Final held-out evaluation: the holdout is spent
 
-1. Upload a draft video.
-2. Provide or confirm the caption and product category.
-3. Preprocess the video locally (frames, local transcript, audio statistics).
-4. Run the frozen content-analysis extractor (`content_v2_p2`). This is a paid API call and needs explicit approval
-   and a cap.
-5. Score it with a production model trained on the appropriate historical development data (frozen Stage 1
-   recipe).
-6. Show the model score/ranking carefully, using the same model-score wording rules as the demo.
-7. Retrieve similar earlier videos (R1, K = 5).
-8. Show the descriptive content analysis and historical examples (descriptive, not forecasts).
+- **What was run:** pre-registered and run once on 2026-12-08 by [`tools/holdout_evaluation.py`](tools/holdout_evaluation.py)
+  (run-once guard). Locked report: [`docs/stage1_holdout_results.md`](docs/stage1_holdout_results.md).
+- **Prior-exposure caveat:** three-class Model B was evaluated once on this period earlier and influenced the project
+  direction. Describe it as a final held-out evaluation *with a prior-exposure caveat*.
+- **Design:** trained on the 372 development videos; scored the 93 holdout videos (12 sales).
+- **Result:** ROC-AUC **0.601**, 95% bootstrap CI **0.402–0.796**. The pre-registered reading is **"above chance but
+  inconclusive"**.
+  - The category base rate scored 0.645 on the same videos.
+  - PR-AUC 0.202 against a sale rate of 0.129.
+  - Sale precision / recall / F1: 0.214 / 0.250 / 0.231.
+- **After the result:** nothing was tuned or changed. **The holdout is spent.** Future evaluation must be
+  prospective: score drafts before posting, compare with sales after ≥ 30 days.
 
-Do not start this until the user asks. When it starts, plan it first. The training data for the production model,
-how the holdout is handled, and API cost controls are all decisions for the user.
+### Production model
+
+- **Artifact:** `data/models/stage1_production_v1.joblib` + `_meta.json` (private, gitignored), built by
+  [`tools/train_production_model.py`](tools/train_production_model.py).
+- **Recipe:** the frozen Stage 1 recipe (caption TF-IDF 500 / 1–2-grams, `log1p(duration)` + `StandardScaler`,
+  `inf_product_category` one-hot `min_frequency=5`, `LogisticRegression(class_weight="balanced", C=1.0)`).
+- **Training data:** all **465 mature labeled videos** (372 development + 93 spent holdout; 77 sales; posted
+  2025-06-12 to 2026-10-22). No immature videos, no engagement or post-publication data.
+- **Checks:**
+  - fitting on only the 3 used columns reproduces all 285 out-of-fold and 93 held-out scores exactly;
+  - the save is atomic and reloaded before publishing.
+- **`tools/stage1_recipe.py`** loads the notebook's own `fill_caption` so the pipeline can be pickled; the loader
+  checks its source hash.
+
+### Score comparison pool (378 chronological scores)
+
+- **Definition:** 285 expanding-window development out-of-fold scores + 93 held-out scores. Each comes from a model
+  trained only on videos posted before the scored video. **No random cross-validation.**
+- **Known limitation:** the pool scores come from 4 models trained on 87 / 201 / 297 / 372 videos, not the 465-video
+  production model. Per-source medians differ (0.38 / 0.45 / 0.36 / 0.26). That is why the UI leads with the coarse
+  band.
+
+### Studio wording rules (score card)
+
+- **Heading:** "Model score rank". The prominent output is the band: **Upper third / Middle third / Lower third**.
+- **Secondary sentence (exact form):** "This draft received a higher model score than X% of the historical
+  validation scores."
+  - X = the share of the 378 pool scores strictly below the draft's production-model score.
+  - It compares **model scores only**. It is **not** a prediction that the draft will outsell X% of the creator's
+    videos, not expected performance, and not a likelihood.
+- **Caveat (exact):** "This compares model scores, not expected sales performance. It is not a probability of sale.
+  The model signal is weak." It is followed by the development ROC-AUC 0.627 and the held-out ROC-AUC 0.60 (95%
+  interval 0.40–0.80, includes chance).
+- **The word "percentile" is not used anywhere in user-facing Studio UI,** including aria-labels and tooltips (the
+  professor found it misleading). The same applies to "likelihood", "expected performance" and "outperform". Tests
+  enforce this. Internally the view key is `higher_than_pct`.
+
+### Studio app and flow
+
+- **What it is:** [`studio_app.py`](studio_app.py), localhost-only (127.0.0.1:5002). Pipeline:
+  [`tools/upload_pipeline.py`](tools/upload_pipeline.py). Templates: `templates/studio/` (reuses the demo's
+  `_comparables.html` and `_content_chips.html` and `static/demo/demo.css` unchanged). Assets: `static/studio/`.
+  All uploads, transcripts, analyses and paid caches live in `data/uploads/` (gitignored).
+- **Routes:**
+
+  | route | purpose |
+  |---|---|
+  | `GET /` | Upload form + "Recent drafts" list (reopens saved analyses for free) |
+  | `POST /analyze` | Validate + save + free local analysis → 303 redirect |
+  | `GET /analysis/<sha256>` | Result page |
+  | `POST /analysis/<sha256>/update` | Change caption or category (free) |
+  | `POST /analysis/<sha256>/content` | Guarded paid content analysis (explicit click + confirm dialog) |
+  | `GET /analysis/<sha256>/video` | Stream the draft (range support, no file name, `no-store`) |
+
+- **Upload limits:** `.mp4`/`.mov` only, `ftyp` container header, ≤ **250 MB**, ≤ **180 s**, must have a video track.
+  All of this is checked before any expensive processing. Captions are ≤ 2,200 characters.
+- **Categories exposed:** Fitness equipment, Fragrance, Apparel, Grooming, Supplements, Other (model values
+  `fitness_equipment`, `fragrance`, `apparel`, `grooming`, `supplements`, `other`). Grooming was added because it has
+  39 training videos, more than Supplements. Skincare and unknown are not exposed.
+  - The frozen v1 caption rules may *suggest* one; the creator confirms or changes it.
+  - **No paid LLM category fallback.**
+- **Free / local pipeline steps:**
+  1. stream to disk with a size cap; SHA-256 = analysis id (same bytes → same id);
+  2. PyAV probe (duration, rounded to whole seconds like the Display API);
+  3. local transcription with the notebook's `audio_stats_and_transcript` and the frozen faster-whisper `small`
+     config, cached per upload;
+  4. category suggestion from the notebook's frozen v1 rules (`BRAND_DEFAULT_TYPE` rebuilt from the `gt_product_*`
+     columns), verified at load against all 492 stored rule outputs;
+  5. production score → band + share of pool scores below;
+  6. R1 top-5 comparables via `similarity_engine.retrieve` over the 465 mature videos (outcome-blind selection;
+     outcomes joined afterwards).
+- **Paid content analysis:**
+  - **What it is:** the frozen `content_v2_p2` extractor (frames + local transcript + duration; **never the
+    caption**), via `content_extractor_v2.build_request`.
+  - **Output:** shows `hook_message` / `face_in_first_3s` / `price_or_deal` as descriptive chips, not used by the
+    score.
+  - **Guards:**
+    - cache keyed by SHA-256 + prompt fingerprint (`data/uploads/content_extractions_upload_content_v2_p2.jsonl`);
+      a cache hit makes no call;
+    - **hard cap of 4 attempts in total for the presentation phase, including the smoke test.** Failures count.
+      Logged in `data/uploads/paid_attempts.jsonl`;
+    - needs `ALLOW_PAID_EXTRACTION=1` *and* `ANTHROPIC_API_KEY`; off by default;
+    - explicit POST + JS confirm;
+    - one call at a time (thread lock + `data/uploads/.paid_call.lock`);
+    - `anthropic.Anthropic(max_retries=0, timeout=180)`;
+    - auth or billing errors disable paid calls for the session;
+    - early stop or invalid output is not cached.
+  - **Cost:** about $0.08 per call (under $0.40 worst case).
+
+### Tests (no API calls; status as of 2026-12-09)
+
+- **`tools/test_upload_pipeline.py`:** validation, caption rules, scoring, comparables, the end-to-end free
+  analysis, and the paid guards with fake clients only.
+  - Without `--parity`: **46 checks pass.**
+  - `--parity` also compares the upload path with the frozen v2 inputs on 3 development MP4s. It passed (82 checks)
+    on 2026-12-08, but **fails on 2026-12-09** (2 runs, reproducible) for one video: a fresh transcription moved the
+    word "the" from the end of segment 4 to the start of segment 5. The full transcript words are identical, but the
+    31-character segment scores 0.94 < the 0.95 per-segment bar. This is whisper segment-boundary drift (see
+    "Transcription repeatability"), not an upload-code change. **Open decision:** whether to make the parity text
+    check boundary-tolerant (e.g. compare the joined transcript); not changed yet.
+- **`tools/test_studio_view.py`:** 42 checks. Covers routes, exact wording, no "percentile", privacy (no paths, ids,
+  links or raw score), POST-only paid route, 413, 404s and localhost-only.
+- **Unchanged and passing:** `tools/test_demo_view.py`, `tools/similarity_engine.py --self-test`, `py_compile` on all
+  tools.
+- **Safety:** both new test files refuse to run if `ALLOW_PAID_EXTRACTION` is set.
+
+### Known notes and rough edges
+
+- **Transcription repeatability:** local faster-whisper (CPU, int8) is not bit-reproducible across runs. One re-run
+  differed from the cached transcript by one trailing word and 0.1 s; the next run matched exactly.
+  - Each draft is transcribed once and cached, so a draft is always consistent.
+  - The parity test therefore requires near-identity (same segments, times within 0.2/0.3 s, text ≥ 95% similar)
+    and reports exact matches.
+- **Upload-file duration** can differ from the Display API duration by ±1 s (rounding).
+- **Rough edge:** if "Suggest from caption" finds no category, the form returns an error and the creator must
+  **re-select the video file** (browsers don't keep file inputs). The draft itself was already saved by hash.
+
+### Status and next step
+
+- **Manual test:** the user manually tested the free Studio flow successfully with a real unposted draft, with paid
+  extraction disabled.
+- **Paid smoke test (2026-12-08): done, succeeded.** User-approved, on the saved manual-test draft (`fe5f51f4…`).
+  - Exactly **1 paid attempt**, which succeeded. **No retry.** Actual cost **$0.0742** (15,939 input / 522 output
+    tokens). **3 of 4 attempts remain.**
+  - Cached once (1 record) in `data/uploads/content_extractions_upload_content_v2_p2.jsonl` under the frozen prompt
+    fingerprint `64c180d5…`. `claude-opus-5-5`, effort medium, 15 frames, caption not sent. All raw fields were
+    valid; the evidence rule downgraded none.
+  - No stale `.paid_call.lock` remained.
+  - A reload from a paid-disabled Studio instance served the cached result with no new call (attempt log unchanged).
+  - Displayed fields: hook type = **claim**, face in first 3 s = **no**, price/deal = **no**. Other cached fields:
+    `hook_text_overlay` = yes, `purchase_cta` = no, `result_claim` = no.
+  - The draft has no speech (0 transcript segments), so the extractor worked from frames only.
+  - Run note: the call went through a temporary second instance on port 5003 (same `create_app()`, project `.venv`,
+    `ALLOW_PAID_EXTRACTION=1` for that process only), because the user's paid-off instance held port 5002. Start the
+    Studio with `.venv\Scripts\python.exe`; the system Python has no Flask.
+- **Final review (2026-12-08/09): passed. The Studio is ready for the presentation.**
+  - Automated review: no banned wording; no paths, TikTok ids/links, keys, raw scores, transcripts or fingerprints in
+    rendered HTML or error messages; paid analysis off by default; the cached smoke-test result displays with paid
+    analysis off; all private artifacts confirmed gitignored.
+  - **The user's manual browser checklist passed** (upload page, result page, score card, content chips, comparables,
+    limitations, update flow, narrow layout).
+  - **One approved wording fix:** the limitations footer now says a simple product-category average ranked videos
+    "as well or better" (was "about as well"), because the category base rate scored 0.645 vs the model's 0.601 on
+    the holdout. The lock-file path in the stale-lock message and the two synthetic test captions stay as they are.
+- **Next step:** the privacy-audited commit (only after the user approves the file list and message).
+- **Then:** cache the 2–3 presentation drafts (within the cap) so rehearsals cost nothing. Those drafts can become
+  prospective test cases once posted and 30+ days old.
+
+### Later, separate module (not built)
+
+- **Product Opportunity / product recommendation:** may use niche/category fit, product demand or sales momentum,
+  number of creators promoting a product (saturation), commission, and the creator's historical performance in that
+  niche.
+- **It must stay architecturally separate** from the video-score model (own module, route, data and model). Start
+  with a data-availability check: demand, momentum and saturation need outside data.
 
 ## Notebook-run conventions
 

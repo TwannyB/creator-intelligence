@@ -1,0 +1,49 @@
+{% extends "studio/base.html" %}
+{% block title %}Analyze a draft · Creator Intelligence{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Pre-posting analysis</p>
+  <h1>Analyze a draft video</h1>
+  <p class="lede">Upload a TikTok Shop video you haven't posted yet. You get a model score rank, earlier videos of yours
+    that are similar, and (optionally) a description of the video's opening.</p>
+</section>
+
+<form class="card upload-form" method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data" data-busy-form>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <label class="field">
+    <span class="field-label">Draft video</span>
+    <input type="file" name="video" accept="video/mp4,video/quicktime,.mp4,.mov" required>
+    <span class="field-help">.mp4 or .mov, up to {{ max_s }} seconds and {{ max_mb }} MB. It stays on this computer.</span>
+  </label>
+  <label class="field">
+    <span class="field-label">Planned caption (with hashtags)</span>
+    <textarea name="caption" rows="3" maxlength="2200" required>{{ form.caption }}</textarea>
+  </label>
+  <label class="field">
+    <span class="field-label">Product category</span>
+    <select name="category">
+      <option value="suggest" {% if form.category in (None, '', 'suggest') %}selected{% endif %}>Suggest from caption (you can change it after)</option>
+      {% for value, label in categories %}
+      <option value="{{ value }}" {% if form.category == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="btn-primary" data-busy-text="Analyzing… (local transcription can take up to a minute)">Analyze</button>
+  <p class="field-help">Analyze is free and runs on this computer. The optional content analysis on the next page uses a paid API and needs a separate click.</p>
+</form>
+
+{% if recent %}
+<section class="recent" aria-label="Recent analyses">
+  <h2>Recent drafts</h2>
+  <ul class="recent-list">
+    {% for r in recent %}
+    <li><a href="{{ url_for('analysis_page', sha=r.id) }}">
+      <span class="recent-caption">{{ r.caption_preview }}</span>
+      <span class="pill">{{ r.category }}</span>
+      <span class="meta">{{ r.band }}{% if r.content_cached %} · content analysis saved{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

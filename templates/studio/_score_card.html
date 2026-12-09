@@ -1,0 +1,22 @@
+<section class="card card-predictive" aria-labelledby="score-title">
+  <header class="card-head">
+    <h2 id="score-title">Model score rank</h2>
+    <span class="kind kind-predictive">Predictive · weak</span>
+  </header>
+  <div class="band-headline band-headline-{{ c.score.band_key }}">{{ c.score.band }}</div>
+  <div class="pbar" role="img" aria-label="Model score higher than {{ c.score.higher_than_pct }}% of the historical validation scores">
+    <div class="pbar-track">
+      <span class="pbar-third"></span><span class="pbar-third"></span><span class="pbar-third"></span>
+      <span class="pbar-fill" style="width: {{ c.score.higher_than_pct }}%"></span>
+      <span class="pbar-marker" style="left: {{ c.score.higher_than_pct }}%"></span>
+    </div>
+    <div class="pbar-labels"><span>Lower third</span><span>Middle third</span><span>Upper third</span></div>
+  </div>
+  <p class="score-text">{{ c.score.sentence }}</p>
+  <p class="caveat"><span class="caveat-icon" aria-hidden="true">!</span>{{ c.score.caveat }}</p>
+  <p class="fineprint">{{ c.score.evidence }}</p>
+  {% if c.score.duration_warning %}
+  <p class="caveat"><span class="caveat-icon" aria-hidden="true">!</span>This draft's length is outside the range of the videos the model learned from, so the score is even less reliable.</p>
+  {% endif %}
+  <p class="fineprint">{{ c.score.fineprint }}</p>
+</section>
