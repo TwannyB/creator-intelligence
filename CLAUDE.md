@@ -579,17 +579,18 @@ product and must stay unchanged. The product is the Studio.
     - early stop or invalid output is not cached.
   - **Cost:** about $0.08 per call (under $0.40 worst case).
 
-### Tests (no API calls; status as of 2026-12-09)
+### Tests (no API calls; status as of 2026-12-10)
 
 - **`tools/test_upload_pipeline.py`:** validation, caption rules, scoring, comparables, the end-to-end free
   analysis, and the paid guards with fake clients only.
   - Without `--parity`: **46 checks pass.**
-  - `--parity` also compares the upload path with the frozen v2 inputs on 3 development MP4s. It passed (82 checks)
-    on 2026-12-08, but **fails on 2026-12-09** (2 runs, reproducible) for one video: a fresh transcription moved the
-    word "the" from the end of segment 4 to the start of segment 5. The full transcript words are identical, but the
-    31-character segment scores 0.94 < the 0.95 per-segment bar. This is whisper segment-boundary drift (see
-    "Transcription repeatability"), not an upload-code change. **Open decision:** whether to make the parity text
-    check boundary-tolerant (e.g. compare the joined transcript); not changed yet.
+  - `--parity` also compares the upload path with the frozen v2 inputs on 3 development MP4s. On 2026-12-09 the old
+    per-segment text check failed on whisper segment-boundary drift: the word "the" moved from the end of segment 4
+    to the start of segment 5, with identical full transcript words. **Resolved (test-only, in commit `1322abe`):**
+    the text check now compares the *joined* transcript (≥ 0.95). Audio flag, segment count and segment times
+    (0.2 / 0.3 s) are still checked per segment, and a negative control (every other segment blanked) must fail.
+    Passed twice on 2026-12-10 (71 and 70 checks; one run had 3 slightly drifted segments).
+  - Known limit: on a long transcript (~1,000 chars), replacing one short segment's text can still score ≥ 0.95.
 - **`tools/test_studio_view.py`:** 42 checks. Covers routes, exact wording, no "percentile", privacy (no paths, ids,
   links or raw score), POST-only paid route, 413, 404s and localhost-only.
 - **Unchanged and passing:** `tools/test_demo_view.py`, `tools/similarity_engine.py --self-test`, `py_compile` on all
