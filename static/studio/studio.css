@@ -23,7 +23,17 @@
 .band-headline { font-family: var(--font-display); font-size: 40px; font-weight: 750; line-height: 1.1; color: var(--pred); }
 .band-headline-lower { color: var(--ink-2); }
 .score-secondary { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
-.card-predictive .caveat + .caveat { margin-top: 8px; }
+.card-predictive .caveat { margin-top: 10px; }
+.score-note { margin: 0; color: var(--muted); font-size: 13px; }
+.score-note-link { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; white-space: nowrap; }
+
+/* "Model details & limitations": collapsed by default, same muted look as the old limitations footer. */
+.method-details summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.method-details summary::-webkit-details-marker { display: none; }
+.method-details summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.method-details[open] summary::before { content: "▾"; }
+.method-details summary h2 { display: inline; margin: 0; }
+.method-sub { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
 
 .edit-box { margin-top: 14px; }
 .edit-box summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }

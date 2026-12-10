@@ -45,10 +45,14 @@ def score_view(s: dict) -> dict:
         "higher_than_pct": int(s["percentile"]),        # share of historical validation scores below this draft's
         "sentence": f"This draft received a higher model score than {s['percentile']}% of the historical "
                     f"validation scores.",
-        "caveat": "This compares model scores, not expected sales performance. It is not a probability of sale. "
-                  "The model signal is weak.",
-        "evidence": f"Development ROC-AUC {s['dev_roc_auc']:.3f}; final held-out ROC-AUC {s['heldout_roc_auc']:.2f} "
-                    f"(95% interval {lo:.2f}–{hi:.2f}, which includes chance).",
+        "pool_n": s["pool_n"],
+        "note": "Model score only. Not a sales probability or guarantee.",
+        # Shown in the "Model details & limitations" section lower on the page (same facts, less prominent).
+        "dev_auc": f"{s['dev_roc_auc']:.3f}",
+        "heldout_auc": f"{s['heldout_roc_auc']:.3f}",
+        "heldout_ci": f"{lo:.3f}–{hi:.3f}",
+        # Read-only from the frozen artifact's metadata (not stored per analysis, so older saved drafts still render).
+        "category_avg_auc": f"{up.load_artifact()['meta']['evaluation']['heldout_category_base_rate_roc_auc']:.3f}",
         "fineprint": f"Model trained on {s['trained_on']} labeled videos posted through "
                      f"{nice_date(s['trained_through'])}. Compared with {s['pool_n']} historical out-of-sample "
                      f"scores, each from a model trained only on earlier videos.",

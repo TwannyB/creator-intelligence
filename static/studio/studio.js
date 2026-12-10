@@ -18,4 +18,11 @@
       }
     });
   });
+  // "Model details & limitations ↓" link on the score card: open the collapsed section it points to.
+  document.querySelectorAll("a[href='#model-details']").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var d = document.getElementById("model-details");
+      if (d) d.open = true;
+    });
+  });
 })();

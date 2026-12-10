@@ -512,17 +512,28 @@ product and must stay unchanged. The product is the Studio.
   production model. Per-source medians differ (0.38 / 0.45 / 0.36 / 0.26). That is why the UI leads with the coarse
   band.
 
-### Studio wording rules (score card)
+### Studio wording rules (score card; presentation-ready layout, 2026-12-10)
 
-- **Heading:** "Model score rank". The prominent output is the band: **Upper third / Middle third / Lower third**.
+- **Heading:** "Model score rank". Badge: **"Pre-posting signal"** (replaced "Predictive · weak").
+- The prominent output is the band: **Upper third / Middle third / Lower third**.
 - **Secondary sentence (exact form):** "This draft received a higher model score than X% of the historical
   validation scores."
   - X = the share of the 378 pool scores strictly below the draft's production-model score.
   - It compares **model scores only**. It is **not** a prediction that the draft will outsell X% of the creator's
     videos, not expected performance, and not a likelihood.
-- **Caveat (exact):** "This compares model scores, not expected sales performance. It is not a probability of sale.
-  The model signal is weak." It is followed by the development ROC-AUC 0.627 and the held-out ROC-AUC 0.60 (95%
-  interval 0.40–0.80, includes chance).
+- **Score-card note (exact):** "Model score only. Not a sales probability or guarantee." It is a small neutral line
+  (no yellow warning box), followed by a link to the details section. The old yellow caveat ("This compares model
+  scores, not expected sales performance… The model signal is weak.") was retired on 2026-12-10 and is **no longer
+  required wording**. The yellow box remains only for the per-draft "length outside the training range" warning.
+- **No metrics on the score card.** The evidence lives in a collapsed **"Model details & limitations"** section
+  (`templates/studio/_limitations.html`, `id="model-details"`) lower on the result page. It must keep these facts,
+  read from the artifact metadata: development ROC-AUC 0.627; final held-out ROC-AUC 0.601 (95% interval
+  0.402–0.796, which includes chance); simple product-category average 0.645 on the same holdout ("as well or
+  better than the model"); and "a model score comparison, not a sales forecast or a calibrated probability". The
+  limitations bullets (inputs, comparables are history, content analysis is descriptive and not used by the rank,
+  one creator's data, private) sit in the same section. This changes visual hierarchy only. The facts must not be
+  removed or softened.
+- **Content analysis** stays labeled "Descriptive" and must say its features are **not used** by the score.
 - **The word "percentile" is not used anywhere in user-facing Studio UI,** including aria-labels and tooltips (the
   professor found it misleading). The same applies to "likelihood", "expected performance" and "outperform". Tests
   enforce this. Internally the view key is `higher_than_pct`.
@@ -591,8 +602,9 @@ product and must stay unchanged. The product is the Studio.
     (0.2 / 0.3 s) are still checked per segment, and a negative control (every other segment blanked) must fail.
     Passed twice on 2026-12-10 (71 and 70 checks; one run had 3 slightly drifted segments).
   - Known limit: on a long transcript (~1,000 chars), replacing one short segment's text can still score ≥ 0.95.
-- **`tools/test_studio_view.py`:** 42 checks. Covers routes, exact wording, no "percentile", privacy (no paths, ids,
-  links or raw score), POST-only paid route, 413, 404s and localhost-only.
+- **`tools/test_studio_view.py`:** 54 checks. Covers routes, exact wording (note, badge, no metrics or warning box on
+  the score card, every model-details fact present below it), banned words, privacy (no paths, ids, links or raw
+  score), POST-only paid route, 413, 404s and localhost-only.
 - **Unchanged and passing:** `tools/test_demo_view.py`, `tools/similarity_engine.py --self-test`, `py_compile` on all
   tools.
 - **Safety:** both new test files refuse to run if `ALLOW_PAID_EXTRACTION` is set.

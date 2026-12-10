@@ -74,12 +74,29 @@ def main():
         check("Model score rank" in html, "heading")
         check(f"This draft received a higher model score than {pct}% of the historical validation scores." in html,
               "exact model-score sentence")
-        check("This compares model scores, not expected sales performance. It is not a probability of sale. "
-              "The model signal is weak." in html, "exact caveat")
+        check("Model score only. Not a sales probability or guarantee." in html, "exact score-card note")
+        check("Pre-posting signal" in html and "Predictive · weak" not in html, "score-card badge")
         check(f'aria-label="Model score higher than {pct}% of the historical validation scores"' in html,
               "accessible label uses model-score wording")
         check(re.search(r'class="band-headline[^"]*">\s*(Upper|Middle|Lower) third', html) is not None, "band headline")
-        check("0.60" in html and "includes chance" in html, "held-out result shown")
+        card = html[html.index('aria-labelledby="score-title"'):]
+        card = card[:card.index("</section>")]
+        check("ROC-AUC" not in card and "chance" not in card and 'class="caveat"' not in card,
+              "no metrics or warning box on the score card itself")
+        check(html.index('id="model-details"') > html.index("</section>", html.index('aria-labelledby="score-title"')),
+              "model details sit below the score card")
+        details = html[html.index('id="model-details"'):]
+        details = details[:details.index("</details>")]
+        ev = up.load_artifact()["meta"]["evaluation"]
+        lo, hi = ev["heldout_roc_auc_ci95"]
+        for fact in ["Model details &amp; limitations", "Development ROC-AUC 0.627",
+                     f"Final held-out ROC-AUC {ev['heldout_roc_auc']:.3f}", f"95% interval {lo:.3f}–{hi:.3f}",
+                     "which includes chance", f"Simple product-category average: "
+                     f"{ev['heldout_category_base_rate_roc_auc']:.3f}", "not a sales forecast or a calibrated probability",
+                     "Content analysis is descriptive"]:
+            check(fact in details, f"model details contain {fact!r}")
+        check("0.601" in details and "0.402–0.796" in details and "0.645" in details, "locked holdout numbers shown")
+        check("not used</strong> by the ranking" in html, "content panel says it is not used by the score")
         check(str(rec["score"]["raw_score_debug_only"]) not in html, "raw score hidden")
         check(html.count('class="comp-card"') == 5, "five comparables")
         check("Fitness equipment" in html and "suggested from caption" in html, "category and source")
